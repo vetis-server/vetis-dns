@@ -1,4 +1,4 @@
-use crate::HookConfig;
+use crate::DnsHookConfig;
 use cel::Context;
 use vetis::{
     Request, Response, VetisFutureResult,
@@ -8,7 +8,7 @@ use vetis::{
 
 /// Proxy path
 pub struct DnsHook {
-    _config: HookConfig,
+    _config: DnsHookConfig,
     matcher: Option<Box<dyn Matcher>>,
 }
 
@@ -25,19 +25,17 @@ impl DnsHook {
     /// # Returns
     ///
     /// * `DnsHook` - The dns hook
-    pub fn new(config: HookConfig) -> Self {
-        let matcher = if let Some(matcher_config) = config.matcher() {
-            Some(matcher_config.boxed_matcher())
-        } else {
-            None
-        };
+    pub fn new(config: DnsHookConfig) -> Self {
+        let matcher = config
+            .matcher()
+            .map(|matcher_config| matcher_config.boxed_matcher());
 
         DnsHook { matcher, _config: config }
     }
 }
 
 impl Hook for DnsHook {
-    fn setup<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
+    fn init<'a>(&'a mut self) -> VetisFutureResult<'a, ()> {
         Box::pin(async move { Ok(()) })
     }
 

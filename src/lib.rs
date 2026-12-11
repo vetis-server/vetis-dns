@@ -1,10 +1,9 @@
 #![doc = include_str!("../README.md")]
 #![deny(missing_docs)]
 use crate::tokio::DnsHook;
-use compact_str::ToCompactString;
 use serde::{Deserialize, Serialize};
 use vetis::{
-    VetisHook, VetisResult,
+    Str, VetisHook, VetisResult,
     errors::{ConfigError, VetisError},
     matcher::MatcherConfig,
 };
@@ -18,8 +17,8 @@ mod tests;
 
 /// Builder for creating `HookConfigBuilder` instances.
 pub struct HookConfigBuilder {
-    matcher: Option<Box<dyn MatcherConfig + Send + Sync>>,
-    target: String,
+    matcher: Option<Box<dyn MatcherConfig>>,
+    target: Str,
 }
 
 impl HookConfigBuilder {
@@ -42,65 +41,58 @@ impl HookConfigBuilder {
     ///
     /// * `Self` - The builder.
     pub fn target(mut self, target: &str) -> Self {
-        self.target = target.to_string();
+        self.target = target.into();
         self
     }
 
-    /// Build the `HookConfig` with the configured settings.
+    /// Build the `DnsHookConfig` with the configured settings.
     ///
     /// # Returns
     ///
-    /// * `VetisResult<HookConfig>` - The `HookConfig` with the configured settings.
-    pub fn build(self) -> VetisResult<HookConfig> {
+    /// * `VetisResult<DnsHookConfig>` - The `DnsHookConfig` with the configured settings.
+    pub fn build(self) -> VetisResult<DnsHookConfig> {
         if self
             .target
             .is_empty()
         {
-            return Err(VetisError::Config(ConfigError::Hook(
-                "Target cannot be empty".to_compact_string(),
-            )));
+            return Err(VetisError::config(ConfigError::hook("Target cannot be empty")));
         }
 
-        Ok(HookConfig {
-            matcher: self
-                .matcher
-                .map_or(None, |val| Some(val)),
-            target: self.target,
-        })
+        Ok(DnsHookConfig { matcher: self.matcher, target: self.target })
     }
 }
 
 /// Configuration for a dns hook.
-#[derive(Clone, Serialize, Deserialize)]
-pub struct HookConfig {
+#[derive(Clone, Serialize, Deserialize, Debug)]
+pub struct DnsHookConfig {
     matcher: Option<Box<dyn MatcherConfig>>,
-    target: String,
+    target: Str,
 }
 
 #[typetag::serde(name = "dns")]
-impl vetis::hook::HookConfig for HookConfig {
-    fn matcher(&self) -> Option<&Box<dyn MatcherConfig>> {
+impl vetis::hook::HookConfig for DnsHookConfig {
+    fn matcher(&self) -> Option<&dyn MatcherConfig> {
         self.matcher
-            .as_ref()
+            .as_deref()
     }
 
     fn boxed_clone(&self) -> Box<dyn vetis::hook::HookConfig> {
         Box::new(self.clone())
     }
 
-    fn boxed_hook<'a>(&'a self) -> Box<dyn VetisHook> {
+    fn boxed_hook(&self) -> Box<dyn VetisHook> {
         Box::new(DnsHook::new(self.clone()))
     }
 }
 
-impl HookConfig {
+impl DnsHookConfig {
     /// Creates a new `DnsHookConfigBuilder` with default settings.
     ///
     /// # Returns
     ///
     /// * `DnsHookConfigBuilder` - The builder.
     pub fn builder() -> HookConfigBuilder {
-        HookConfigBuilder { matcher: None, target: "http://localhost:8080".to_string() }
+        HookConfigBuilder { matcher: None, target: "http://localhost:8080".into() }
     }
 
     /// Returns the target of the proxy path.
