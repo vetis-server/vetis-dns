@@ -51,14 +51,16 @@ impl HookConfigBuilder {
     ///
     /// * `VetisResult<DnsHookConfig>` - The `DnsHookConfig` with the configured settings.
     pub fn build(self) -> VetisResult<DnsHookConfig> {
-        if self
-            .target
-            .is_empty()
-        {
-            return Err(VetisError::config(ConfigError::hook("Target cannot be empty")));
+        if self.target.is_empty() {
+            return Err(VetisError::config(ConfigError::hook(
+                "Target cannot be empty",
+            )));
         }
 
-        Ok(DnsHookConfig { matcher: self.matcher, target: self.target })
+        Ok(DnsHookConfig {
+            matcher: self.matcher,
+            target: self.target,
+        })
     }
 }
 
@@ -72,8 +74,7 @@ pub struct DnsHookConfig {
 #[typetag::serde(name = "dns")]
 impl vetis::hook::HookConfig for DnsHookConfig {
     fn matcher(&self) -> Option<&dyn MatcherConfig> {
-        self.matcher
-            .as_deref()
+        self.matcher.as_deref()
     }
 
     fn boxed_clone(&self) -> Box<dyn vetis::hook::HookConfig> {
@@ -92,7 +93,10 @@ impl DnsHookConfig {
     ///
     /// * `DnsHookConfigBuilder` - The builder.
     pub fn builder() -> HookConfigBuilder {
-        HookConfigBuilder { matcher: None, target: "http://localhost:8080".into() }
+        HookConfigBuilder {
+            matcher: None,
+            target: "http://localhost:8080".into(),
+        }
     }
 
     /// Returns the target of the proxy path.

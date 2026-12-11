@@ -30,7 +30,10 @@ impl DnsHook {
             .matcher()
             .map(|matcher_config| matcher_config.boxed_matcher());
 
-        DnsHook { matcher, _config: config }
+        DnsHook {
+            matcher,
+            _config: config,
+        }
     }
 }
 
@@ -40,7 +43,11 @@ impl Hook for DnsHook {
     }
 
     fn has_matches(&self, context: &Context) -> bool {
-        if let Some(matcher) = &self.matcher { matcher.is_match(context) } else { true }
+        if let Some(matcher) = &self.matcher {
+            matcher.is_match(context)
+        } else {
+            true
+        }
     }
 
     fn phase(&self) -> HookPhase {
@@ -48,8 +55,7 @@ impl Hook for DnsHook {
     }
 
     fn matcher_mut(&mut self) -> Option<&mut Box<dyn Matcher>> {
-        self.matcher
-            .as_mut()
+        self.matcher.as_mut()
     }
 
     fn handle<'a>(
